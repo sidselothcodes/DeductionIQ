@@ -1,0 +1,26 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: light;
+}
+
+html,
+body {
+  background-color: #ffffff;
+  color: #111827;
+}
+
+/* Subtle skeleton pulse used while AI classifies rows */
+@keyframes shimmer {
+  0% { opacity: 0.5; }
+  50% { opacity: 1; }
+  100% { opacity: 0.5; }
+}
+
+.skeleton {
+  animation: shimmer 1.4s ease-in-out infinite;
+  background-color: #eef0e6;
+  border-radius: 9999px;
+}
