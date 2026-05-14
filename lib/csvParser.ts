@@ -9,15 +9,20 @@
 import Papa from "papaparse";
 import type { RawDeductionRow } from "./types";
 
+// Normalize a header for matching: lowercase + trim whitespace at both ends.
+function norm(s: string): string {
+  return s.toLowerCase().trim();
+}
+
 // Lookup a value in a parsed row by any of several candidate header names.
+// Match is case-insensitive and whitespace-trimmed on BOTH sides so column
+// names like " Date ", "Deduction Code", and "deductionCode" all resolve.
 function pick(row: Record<string, unknown>, keys: string[]): string {
-  for (const k of keys) {
-    const lower = k.toLowerCase();
-    for (const rk of Object.keys(row)) {
-      if (rk.toLowerCase().trim() === lower) {
-        const v = row[rk];
-        if (v !== undefined && v !== null) return String(v).trim();
-      }
+  const normalized = keys.map(norm);
+  for (const rk of Object.keys(row)) {
+    if (normalized.includes(norm(rk))) {
+      const v = row[rk];
+      if (v !== undefined && v !== null) return String(v).trim();
     }
   }
   return "";
@@ -42,12 +47,14 @@ export function parseCsvFile(file: File): Promise<RawDeductionRow[]> {
   });
 }
 
-// Convert one parsed CSV row object into our typed shape.
+// Convert one parsed CSV row object into our typed shape. The candidate
+// arrays list every header variant we accept per field. `pick` matches
+// them case-insensitively with whitespace trimmed on both sides.
 function toRow(raw: Record<string, unknown>, idx: number): RawDeductionRow {
-  const date = pick(raw, ["date", "invoice_date", "deduction_date"]) || "";
-  const code = pick(raw, ["code", "deduction_code", "reason_code"]);
-  const description = pick(raw, ["description", "memo", "reason"]);
-  const amountStr = pick(raw, ["amount", "amt", "deduction_amount"]);
+  const date = pick(raw, ["Date", "date"]);
+  const code = pick(raw, ["Deduction Code", "deductionCode", "Code", "code"]);
+  const description = pick(raw, ["Description", "description", "desc"]);
+  const amountStr = pick(raw, ["Amount", "amount"]);
   const amount = Number(amountStr.replace(/[$,]/g, ""));
   if (!code) throw new Error(`Row ${idx + 1}: missing deduction code`);
   if (!Number.isFinite(amount)) throw new Error(`Row ${idx + 1}: invalid amount`);
